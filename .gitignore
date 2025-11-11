@@ -1,0 +1,22 @@
+# 1) Ajoute un .gitignore (ou complète-le)
+cat >> .gitignore << 'EOF'
+# Node / JS
+node_modules/
+.pnpm-store/
+.npm/
+pnpm-lock.yaml # (garde-le si tu veux, à toi de voir)
+
+
+.env
+# Builds/artefacts Next.js & outils
+.next/
+out/
+dist/
+build/
+.turbo/
+.vercel/
+
+# OS / éditeurs
+.DS_Store
+*.log
+EOF
