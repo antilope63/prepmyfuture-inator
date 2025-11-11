@@ -55,9 +55,9 @@ const config: Config = {
   				DEFAULT: "hsl(var(--card))",
   				foreground: "hsl(var(--card-foreground))",
   			},
-  			'vert-petant': '#BDED29',
-  			'vert-neutre': '#D3E287',
-  			'vert-clair': '#F1FAD1',
+  			'vert-petant': '#FF3D3D',
+  			'vert-neutre': '#FF3D3D',
+  			'vert-clair': '#FF3D3D',
   		},
   		borderRadius: {
   			lg: "var(--radius)",

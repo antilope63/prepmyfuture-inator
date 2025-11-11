@@ -9,7 +9,7 @@ export default function SuccessMessage({ onReset }: SuccessMessageProps) {
   return (
     <div className="bg-white dark:bg-gray-900 rounded-lg shadow-md p-6 md:p-8 text-center">
       <div className="flex flex-col items-center justify-center space-y-4">
-        <div className="rounded-full bg-green-100 p-3">
+        <div className="rounded-full p-3" style={{ backgroundColor: "#FF3D3D" }}>
           <CheckCircle className="h-10 w-10 text-vert-petant" />
         </div>
         <h3 className="text-xl font-semibold">Message envoyé avec succès !</h3>

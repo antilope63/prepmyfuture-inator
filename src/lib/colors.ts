@@ -1,5 +1,5 @@
 export const colors = {
-  vertPetant: "#BDED29",
-  vertNeutre: "#D3E287",
-  vertClair: "#F1FAD1",
+  vertPetant: "#FF3D3D",
+  vertNeutre: "#FF3D3D",
+  vertClair: "#FF3D3D",
 };

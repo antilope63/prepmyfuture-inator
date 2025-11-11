@@ -9,8 +9,6 @@ import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Logo } from "@/components/Individuals/Logo";
-import { MAINTENANCE_ENABLED } from "../config/maintenance-flag";
-import { MaintenanceBadge } from "@/components/Maintenance/MaintenanceBadge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,6 +30,7 @@ export function Navbar() {
     "/download": "Téléchargement et installation",
     "/contact": "Contact",
     "/login": "Connexion",
+    "/signup": "Inscription",
     "/register": "Inscription",
     "/profil": "Profil",
   };
@@ -82,7 +81,6 @@ export function Navbar() {
   }, [showTitle]);
 
   const handleDownloadClick = () => {
-    if (MAINTENANCE_ENABLED) return;
     router.push("/download");
   };
 
@@ -114,9 +112,6 @@ export function Navbar() {
   };
 
   const navigateTo = (path: string) => {
-    if (MAINTENANCE_ENABLED && (path === "/contact" || path === "/login")) {
-      return;
-    }
     router.push(path);
   };
 
@@ -154,53 +149,29 @@ export function Navbar() {
                 ProjetVoltaire-inator
               </span>
             </div>
-            {MAINTENANCE_ENABLED ? (
-              <div className="ml-2 -mt-1">
-                <MaintenanceBadge />
-              </div>
-            ) : (
-              <p className="ml-2 mt-1 text-xs text-gray-500">v2.0</p>
-            )}
+            <p className="ml-2 mt-1 text-xs text-gray-500">v2.0</p>
           </div>
 
           {/* Actions pour écrans moyens et grands */}
           <div className="hidden md:flex items-center gap-4">
-            {MAINTENANCE_ENABLED ? (
-              <span className="text-gray-400 flex items-center gap-2 text-sm cursor-not-allowed select-none">
-                <MessageCircle className="h-4 w-4" />
-                <span>Contact</span>
-              </span>
-            ) : (
-              <Link
-                href="/contact"
-                className="text-gray-600 hover:text-gray-900 transition-colors flex items-center gap-2 text-sm"
-              >
-                <MessageCircle className="h-4 w-4" />
-                <span>Contact</span>
-              </Link>
-            )}
+            <Link
+              href="/contact"
+              className="text-gray-600 hover:text-gray-900 transition-colors flex items-center gap-2 text-sm"
+            >
+              <MessageCircle className="h-4 w-4" />
+              <span>Contact</span>
+            </Link>
             <Button
               variant="outline"
               size="sm"
               className="flex items-center gap-2 text-sm"
               onClick={handleDownloadClick}
-              disabled={MAINTENANCE_ENABLED}
             >
               <Download className="h-4 w-4" />
-              <span>
-                {MAINTENANCE_ENABLED ? "Indisponible" : "Télécharger"}
-              </span>
+              <span>Télécharger</span>
             </Button>
             {userEmail ? (
               <UserAvatar email={userEmail} onSignOut={handleSignOut} />
-            ) : MAINTENANCE_ENABLED ? (
-              <Button
-                size="sm"
-                className="text-sm flex items-center gap-2"
-                disabled
-              >
-                <span>Se connecter</span>
-              </Button>
             ) : (
               <Link href="/login">
                 <Button size="sm" className="text-sm flex items-center gap-2">
@@ -225,25 +196,16 @@ export function Navbar() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem
-                  onClick={() => navigateTo("/contact")}
-                  className={MAINTENANCE_ENABLED ? "opacity-60" : ""}
-                >
+                <DropdownMenuItem onClick={() => navigateTo("/contact")}>
                   <MessageCircle className="h-4 w-4 mr-2" />
                   Contact
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={handleDownloadClick}
-                  className={MAINTENANCE_ENABLED ? "opacity-60" : ""}
-                >
+                <DropdownMenuItem onClick={handleDownloadClick}>
                   <Download className="h-4 w-4 mr-2" />
                   Télécharger
                 </DropdownMenuItem>
                 {!userEmail && (
-                  <DropdownMenuItem
-                    onClick={() => navigateTo("/login")}
-                    className={MAINTENANCE_ENABLED ? "opacity-60" : ""}
-                  >
+                  <DropdownMenuItem onClick={() => navigateTo("/login")}>
                     <User className="h-4 w-4 mr-2" />
                     Se connecter
                   </DropdownMenuItem>

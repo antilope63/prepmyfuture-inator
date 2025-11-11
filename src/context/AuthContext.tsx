@@ -40,7 +40,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     const stripe_customer_id = localStorage.getItem("stripe_customer_id");
     const abonnement = localStorage.getItem("abonnement");
 
+    async function ensureProfile() {
+      if (!email || !username) return;
+
+      try {
+        const existingProfile = await fetch(
+          `/api/profiles?email=${encodeURIComponent(email)}`
+        ).then((res) => res.json());
+
+        if (existingProfile?.id) {
+          localStorage.setItem("profile_id", existingProfile.id);
+          return existingProfile.id;
+        }
+
+        const createdProfile = await fetch("/api/profiles", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email,
+            display_name: username,
+            stripe_customer_id: stripe_customer_id || undefined,
+            default_plan: "lite",
+          }),
+        }).then((res) => res.json());
+
+        if (createdProfile?.id) {
+          localStorage.setItem("profile_id", createdProfile.id);
+          return createdProfile.id;
+        }
+      } catch (error) {
+        console.warn("Impossible de synchroniser le profil Supabase:", error);
+      }
+      return null;
+    }
+
     if (email && username) {
+      ensureProfile();
       const userData: User = {
         id: 0, // L'ID sera mis à jour lors de la prochaine requête API
         email,
@@ -68,6 +103,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     const extension_id = localStorage.getItem("extension_id");
     const stripe_customer_id = localStorage.getItem("stripe_customer_id");
     const abonnement = localStorage.getItem("abonnement");
+
+    if (!localStorage.getItem("profile_id")) {
+      try {
+        const profile = await fetch(
+          `/api/profiles?email=${encodeURIComponent(email)}`
+        ).then((res) => res.json());
+        if (profile?.id) {
+          localStorage.setItem("profile_id", profile.id);
+        }
+      } catch (error) {
+        console.warn("Impossible de vérifier le profil Supabase:", error);
+      }
+    }
 
     const userData: User = {
       id: 0, // L'ID sera mis à jour lors de la prochaine requête API

@@ -1,87 +1,134 @@
 "use client";
 
 import PriceCard from "@/components/Individuals/PriceCard";
-import Tag from "@/components/Individuals/Tag";
+import { PLAN_DEFINITIONS, PlanDefinition } from "@/lib/plans";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
+
+type StoredAbonnement =
+  | {
+      plan_tier?: string;
+      status?: string;
+      request_quota?: number;
+    }
+  | {
+      type_contrat: string;
+      reccurence: string;
+      date_debut?: string;
+      date_expiration?: string;
+    };
 
 export default function Pricing() {
-  const [userAbonnement, setUserAbonnement] = useState<{
-    type_contrat: string;
-    date_debut: string;
-    date_expiration: string;
-    reccurence: string;
-  } | null>(null);
+  const [userAbonnement, setUserAbonnement] = useState<StoredAbonnement | null>(
+    null
+  );
+  const [pendingPlan, setPendingPlan] = useState<string | null>(null);
 
   useEffect(() => {
     const storedAbonnement = localStorage.getItem("abonnement");
-    if (storedAbonnement) {
+    if (!storedAbonnement) return;
+
+    try {
       const abonnement = JSON.parse(storedAbonnement);
       setUserAbonnement(abonnement);
+    } catch (error) {
+      console.warn("Impossible de parser les données d'abonnement:", error);
     }
   }, []);
 
-  // Déterminer le type d'abonnement actuel
-  const getCurrentPlanType = () => {
-    if (!userAbonnement) return false;
+  const currentPlanTier =
+    (userAbonnement &&
+      "plan_tier" in userAbonnement &&
+      userAbonnement.plan_tier) ||
+    (userAbonnement &&
+      "type_contrat" in userAbonnement &&
+      userAbonnement.type_contrat !== "free"
+        ? userAbonnement.type_contrat
+        : null);
 
-    if (userAbonnement.type_contrat === "free") {
-      return "free";
-    } else if (userAbonnement.type_contrat === "pro") {
-      // Convertir la récurrence de l'API en valeur pour le composant
-      switch (userAbonnement.reccurence) {
-        case "mensuel":
-          return "monthly";
-        case "quadrimensuel":
-          return "quarterly";
-        case "annuel":
-          return "yearly";
-        default:
-          return "pro"; // Valeur par défaut si la récurrence n'est pas reconnue
-      }
+  const handlePlanSelect = async (plan: PlanDefinition) => {
+    if (pendingPlan) return;
+
+    const authToken = localStorage.getItem("authToken");
+    const userEmail = localStorage.getItem("userEmail");
+    const profileId =
+      localStorage.getItem("profile_id") ||
+      localStorage.getItem("supabase_profile_id") ||
+      localStorage.getItem("userId") ||
+      undefined;
+
+    if (!authToken || !userEmail) {
+      toast.error("Connectez-vous pour souscrire à un abonnement.");
+      return;
     }
 
-    return false;
+    const stripeCustomerId =
+      localStorage.getItem("stripe_customer_id") ||
+      localStorage.getItem("stripeCustomerId") ||
+      undefined;
+
+    setPendingPlan(plan.tier);
+    const toastId = toast.loading("Création de la session de paiement…");
+
+    try {
+      const response = await fetch("/api/create-checkout-session", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          planTier: plan.tier,
+          customerEmail: userEmail,
+          stripeCustomerId,
+          profileId,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorPayload = await response.json().catch(() => ({}));
+        throw new Error(
+          errorPayload.error || "Erreur lors de la création de la session"
+        );
+      }
+
+      const { url } = await response.json();
+      if (url) {
+        window.location.href = url;
+      } else {
+        throw new Error("URL de paiement introuvable");
+      }
+    } catch (error) {
+      console.error("Erreur Stripe:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Impossible de démarrer le paiement"
+      );
+    } finally {
+      setPendingPlan(null);
+      toast.dismiss(toastId);
+    }
   };
 
-  const currentPlanType = getCurrentPlanType();
-
   return (
-    <section className="flex flex-col w-full max-w-[900px] px-4 mt-16 sm:mt-24 md:mt-36 mb-12 sm:mb-24">
-      <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold w-full mb-4 sm:mb-8 flex flex-wrap items-center gap-2 text-center sm:text-left">
-        Passez à la version <Tag text="Pro" size="large" />
+    <section className="flex flex-col w-full max-w-5xl px-4 mt-16 sm:mt-24 md:mt-36 mb-12 sm:mb-24">
+      <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold w-full mb-3 text-center sm:text-left">
+        Choisissez votre plan Prep Extension
       </h2>
-      <div className="flex justify-center gap-4 sm:gap-8 items-stretch flex-col md:flex-row">
-        <PriceCard
-          title="Basique"
-          price={0}
-          features={[
-            "Accès à la détection de potentielles fautes",
-            "Accès au support non prioritaire",
-          ]}
-          currentPlanType={currentPlanType === "free" ? "free" : false}
-          userAbonnement={userAbonnement}
-        />
-        <PriceCard
-          title="Pro"
-          price={4.99}
-          isPopular={true}
-          isPro={true}
-          showPeriodSelect={true}
-          features={[
-            "Toutes les fonctionnalités gratuites",
-            "Détection des phrases fausses",
-            "Détection des phrases justes",
-            "Support prioritaire",
-          ]}
-          currentPlanType={
-            currentPlanType === "monthly" ||
-            currentPlanType === "quarterly" ||
-            currentPlanType === "yearly"
-              ? currentPlanType
-              : false
-          }
-          userAbonnement={userAbonnement}
-        />
+      <p className="text-gray-500 mb-8 text-center sm:text-left">
+        Licences gérées via Stripe. Sans engagement, upgrade/downgrade quand
+        vous voulez.
+      </p>
+      <div className="grid gap-6 md:grid-cols-3">
+        {PLAN_DEFINITIONS.map((plan) => (
+          <PriceCard
+            key={plan.tier}
+            plan={plan}
+            currentPlanTier={currentPlanTier}
+            onSelect={handlePlanSelect}
+            isLoading={pendingPlan === plan.tier}
+          />
+        ))}
       </div>
     </section>
   );

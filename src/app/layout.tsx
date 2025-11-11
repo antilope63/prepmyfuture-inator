@@ -3,8 +3,6 @@ import "./globals.css";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/context/AuthContext";
 import { LayoutWrapper } from "@/components/Auth/LayoutWrapper";
-import MaintenancePage from "@/components/Maintenance/MaintenancePage";
-import { MAINTENANCE_ENABLED } from "../config/maintenance-flag";
 
 export const metadata: Metadata = {
   title: "ProjetVoltaire-inator",
@@ -71,9 +69,7 @@ export default function RootLayout({
       </head>
       <body>
         <AuthProvider>
-          <LayoutWrapper>
-            {MAINTENANCE_ENABLED ? <MaintenancePage /> : children}
-          </LayoutWrapper>
+          <LayoutWrapper>{children}</LayoutWrapper>
           <Toaster position="bottom-right" />
         </AuthProvider>
       </body>

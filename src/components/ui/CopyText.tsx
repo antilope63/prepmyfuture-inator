@@ -36,7 +36,7 @@ export function CopyText({ text, className }: CopyTextProps) {
         aria-label="Copier le texte"
       >
         {copied ? (
-          <Check className="h-4 w-4 text-green-500" />
+          <Check className="h-4 w-4 text-[#FF3D3D]" />
         ) : (
           <Copy className="h-4 w-4 text-zinc-500" />
         )}
